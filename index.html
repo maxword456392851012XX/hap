@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Для Виталины</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+<canvas id="confetti"></canvas>
+
+<div class="wrapper">
+
+    <div class="screen active" id="screen1">
+        <p>Тут для тебя кое-что есть.<br>Просто нажми и узнаешь</p>
+        <button class="btn" onclick="showScreen(2)">Нажми сюда</button>
+    </div>
+
+    <div class="screen" id="screen2">
+        <h1>Ты правда очень красивая ✨</h1>
+        <p>И не только внешне. У тебя такая энергия, что рядом с тобой
+        сразу становится легче и веселее.</p>
+        <p>Мне реально кайфово с тобой общаться — бывает, пишем допоздна,
+        а разговор всё не заканчивается, потому что с тобой никогда не скучно.</p>
+        <button class="btn" onclick="showScreen(3)">А что дальше?</button>
+    </div>
+
+    <div class="screen" id="screen3">
+        <h1>Ты классный человек 🙌</h1>
+        <p>Спасибо, что ты такая, какая есть — настоящая, без масок,
+        всегда готовая и посмеяться, и выслушать.</p>
+        <p>Оставайся такой же яркой. Пусть в жизни будет побольше поводов
+        улыбаться и поменьше — грустить.</p>
+        <button class="btn" onclick="burstConfetti()">🎉</button>
+    </div>
+
+</div>
+
+<script>
+function showScreen(num) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen' + num).classList.add('active');
+    if (num === 3) burstConfetti();
+}
+
+const canvas = document.getElementById('confetti');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas(c) {
+    c.width = window.innerWidth;
+    c.height = window.innerHeight;
+}
+resizeCanvas(canvas);
+
+let particles = [];
+
+function drawHeart(context, x, y, size, color, rotation, opacity) {
+    context.save();
+    context.translate(x, y);
+    context.rotate(rotation);
+    context.globalAlpha = opacity;
+    context.fillStyle = color;
+    context.beginPath();
+    context.moveTo(0, size * 0.3);
+    context.bezierCurveTo(-size, -size * 0.6, -size * 1.6, size * 0.4, 0, size * 1.3);
+    context.bezierCurveTo(size * 1.6, size * 0.4, size, -size * 0.6, 0, size * 0.3);
+    context.fill();
+    context.restore();
+}
+
+function burstConfetti() {
+    particles = [];
+    const colors = ['#ee9ca7', '#ff6f91', '#ffffff', '#ffb6c1', '#ff477e'];
+    const count = 40;
+
+    for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() * 0.3 - 0.15);
+        const speed = Math.random() * 1.8 + 1.2;
+        particles.push({
+            x: canvas.width / 2,
+            y: canvas.height / 2,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            size: Math.random() * 6 + 8,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            rotation: Math.random() * Math.PI * 2,
+            rotSpeed: (Math.random() - 0.5) * 0.06,
+            life: 140
+        });
+    }
+    requestAnimationFrame(animateConfetti);
+}
+
+function animateConfetti() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.05;
+        p.vx *= 0.99;
+        p.rotation += p.rotSpeed;
+        p.life -= 0.8;
+        const opacity = Math.max(p.life / 140, 0);
+        drawHeart(ctx, p.x, p.y, p.size, p.color, p.rotation, opacity);
+    });
+    particles = particles.filter(p => p.life > 0);
+    if (particles.length > 0) requestAnimationFrame(animateConfetti);
+}
+
+const bgCanvas = document.getElementById('bgCanvas');
+const bgCtx = bgCanvas.getContext('2d');
+resizeCanvas(bgCanvas);
+
+let floaters = [];
+
+function createFloaters() {
+    floaters = [];
+    for (let i = 0; i < 25; i++) {
+        floaters.push({
+            xRatio: Math.random(),
+            y: Math.random() * bgCanvas.height,
+            size: Math.random() * 4 + 4,
+            speed: Math.random() * 0.4 + 0.15,
+            opacity: Math.random() * 0.4 + 0.15,
+            sway: Math.random() * 0.02
+        });
+    }
+}
+createFloaters();
+
+function handleResize() {
+    resizeCanvas(canvas);
+    resizeCanvas(bgCanvas);
+}
+window.addEventListener('resize', handleResize);
+document.addEventListener('fullscreenchange', () => {
+    setTimeout(handleResize, 50);
+});
+
+function animateBg() {
+    bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+    floaters.forEach(f => {
+        const x = f.xRatio * bgCanvas.width + Math.sin(f.y * f.sway) * 20;
+        f.y -= f.speed;
+        if (f.y < -20) {
+            f.y = bgCanvas.height + 20;
+            f.xRatio = Math.random();
+        }
+        drawHeart(bgCtx, x, f.y, f.size, `rgba(255,255,255,${f.opacity})`, 0, 1);
+    });
+    requestAnimationFrame(animateBg);
+}
+animateBg();
+</script>
+
+</body>
+</html>
